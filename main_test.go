@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"log/slog"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Gelio/go-global-update/internal/gocli"
 	"github.com/Gelio/go-global-update/internal/goclitest"
@@ -239,4 +241,54 @@ func TestClosedPipeDoesNotKillTheProcess(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestInterruptExitsWith130(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("cannot send an interrupt to a process on Windows")
+	}
+	bin, err := exec.LookPath("go-global-update")
+	require.NoError(t, err)
+
+	// A go command that hangs, so the run is busy when it is interrupted.
+	fakeGo := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(fakeGo, "go"), []byte("#!/bin/sh\nexec sleep 30\n"), 0o755))
+
+	cmd := exec.Command(bin, "--dry-run")
+	cmd.Env = append(os.Environ(), "PATH="+fakeGo+string(os.PathListSeparator)+os.Getenv("PATH"))
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	require.NoError(t, cmd.Start())
+	time.Sleep(500 * time.Millisecond)
+	require.NoError(t, cmd.Process.Signal(os.Interrupt))
+
+	start := time.Now()
+	_ = cmd.Wait()
+
+	assert.Equal(t, 130, cmd.ProcessState.ExitCode(), stderr.String())
+	assert.Contains(t, stderr.String(), "interrupted")
+	// The hanging go command was stopped, not waited for.
+	assert.Less(t, time.Since(start), 10*time.Second)
+}
+
+func TestFailedGoCommandExitsWith1(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake go command is a shell script")
+	}
+	bin, err := exec.LookPath("go-global-update")
+	require.NoError(t, err)
+
+	// A go command that fails with exit status 7.
+	fakeGo := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(fakeGo, "go"), []byte("#!/bin/sh\nexit 7\n"), 0o755))
+
+	cmd := exec.Command(bin, "--dry-run")
+	cmd.Env = append(os.Environ(), "PATH="+fakeGo+string(os.PathListSeparator)+os.Getenv("PATH"))
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	_ = cmd.Run()
+
+	// main reports the error, not urfave/cli with go's exit status.
+	assert.Equal(t, 1, cmd.ProcessState.ExitCode(), stderr.String())
+	assert.Contains(t, stderr.String(), "could not run command")
 }
