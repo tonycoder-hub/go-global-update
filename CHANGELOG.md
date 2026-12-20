@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.4.0](https://github.com/Gelio/go-global-update/compare/v0.3.0...v0.4.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* --verbose no longer replaces binary names with package paths in the summary; use -o wide for the module path, or -o json or -o go-template for the package path.
+
+### Features
+
+* add -o go-template and document output formats ([10f63a1](https://github.com/Gelio/go-global-update/commit/10f63a18a688f741338c7d889d9927bb8687c1eb))
+* add -o json with per-binary update results ([b45c58f](https://github.com/Gelio/go-global-update/commit/b45c58fa4975c8a677b7e5240ffda2380faf53de))
+* add -o name and keep stdout clean for machine formats ([443663f](https://github.com/Gelio/go-global-update/commit/443663f88bc96103d45d063b9748e231862cf446))
+* add -o/--output with a wide format showing the module ([fa7028b](https://github.com/Gelio/go-global-update/commit/fa7028b3675651623affc39bcf035d0ff11c58df))
+
+
+### Bug Fixes
+
+* **deps:** bump golang.org/x/mod from 0.42.0 to 0.43.0 in the go group ([1b7d93f](https://github.com/Gelio/go-global-update/commit/1b7d93f01a2004afd5be273b0bb4e87aba2ea620))
+* **deps:** bump golang.org/x/mod from 0.42.0 to 0.43.0 in the go group ([bda9c34](https://github.com/Gelio/go-global-update/commit/bda9c3484b283a9ecbe4520f0ca2944d385326e5))
+* skip --force reinstalls when the latest version is unknown ([e72caaf](https://github.com/Gelio/go-global-update/commit/e72caaffd57e6c30aab1efa33ad082df5be4aa7a))
+* treat every argument after -- as a binary name ([c425831](https://github.com/Gelio/go-global-update/commit/c4258311a9d7b6f32784aa3a1f47d061fc3c9acf))
+
 ## v0.3.0 (2026-12-20)
 
 ### ⚠ Breaking Changes
